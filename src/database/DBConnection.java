@@ -17,6 +17,9 @@ public class DBConnection {
         Map<String, String> map = new HashMap<>();
         Path path = Path.of(".env");
         if (!Files.exists(path)) {
+            path = Path.of("..", ".env");
+        }
+        if (!Files.exists(path)) {
             return map;
         }
         try {
@@ -39,8 +42,11 @@ public class DBConnection {
     }
 
     private static String getEnv(String key, String defaultValue) {
-        if (env.containsKey(key) && !env.get(key).isEmpty()) {
-            return env.get(key);
+        if (env.containsKey(key)) {
+            String val = env.get(key);
+            if (!val.isEmpty() || "DB_PASSWORD".equals(key)) {
+                return val;
+            }
         }
         String sys = System.getenv(key);
         return (sys != null && !sys.isEmpty()) ? sys : defaultValue;
@@ -49,11 +55,27 @@ public class DBConnection {
     public static Connection getConnection() throws SQLException {
         String host = getEnv("DB_HOST", "127.0.0.1");
         String port = getEnv("DB_PORT", "3306");
-        String db = getEnv("DB_DATABASE", "simventory_db");
+        String db = getEnv("DB_DATABASE", "simventory");
         String user = getEnv("DB_USERNAME", "root");
         String password = getEnv("DB_PASSWORD", "");
 
-        String url = "jdbc:mysql://" + host + ":" + port + "/" + db;
-        return DriverManager.getConnection(url, user, password);
+        String url = "jdbc:mysql://" + host + ":" + port + "/" + db + "?serverTimezone=Asia/Jakarta";
+
+        // Pastikan driver MySQL JDBC sudah tersedia di classpath
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException ex) {
+            String pesan = "Driver MySQL JDBC (mysql-connector-j) tidak ditemukan di classpath.";
+            System.err.println("[DBConnection] " + pesan);
+            throw new SQLException(pesan, ex);
+        }
+
+        try {
+            return DriverManager.getConnection(url, user, password);
+        } catch (SQLException ex) {
+            String pesan = "Gagal koneksi ke database MySQL (" + url + ", user='" + user + "'): " + ex.getMessage();
+            System.err.println("[DBConnection] " + pesan);
+            throw new SQLException(pesan, ex.getSQLState(), ex.getErrorCode(), ex);
+        }
     }
 }

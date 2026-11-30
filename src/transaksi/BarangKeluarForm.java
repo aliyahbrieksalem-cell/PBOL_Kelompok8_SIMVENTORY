@@ -62,7 +62,7 @@ public class BarangKeluarForm extends JPanel implements ActionListener {
     public BarangKeluarForm() {
         super(new BorderLayout(0, 20));
         initUI();
-        muatData(false);
+        muatData();
     }
 
     public BarangKeluarForm(int currentUserId) {
@@ -293,7 +293,7 @@ public class BarangKeluarForm extends JPanel implements ActionListener {
 
     // Muat ulang daftar barang, gudang, label stok, dan tabel riwayat
     public void muatData() {
-        muatData(false);
+        muatData(true);
     }
 
     private void muatData(boolean tampilkanError) {
@@ -376,6 +376,7 @@ public class BarangKeluarForm extends JPanel implements ActionListener {
         } catch (SQLException ex) {
             lblStokTersedia.setText("Gagal cek stok");
             lblStokTersedia.setForeground(TransaksiUIHelper.DANGER);
+            TransaksiUIHelper.showError(this, "Gagal mengecek stok barang:\n" + ex.getMessage());
         }
     }
 
