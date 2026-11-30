@@ -5,6 +5,9 @@ package user;
  * Menyimpan identitas pengguna yang berhasil login atau dikelola admin.
  */
 public class User {
+    public static final String ROLE_ADMIN = "Admin";
+    public static final String ROLE_PETUGAS = "Petugas";
+
     private int idUser;
     private String username;
     private String password;
@@ -51,6 +54,10 @@ public class User {
 
     public boolean isAktif() { return aktif; }
     public void setAktif(boolean aktif) { this.aktif = aktif; }
+
+    public boolean isAdmin() {
+        return ROLE_ADMIN.equalsIgnoreCase(role);
+    }
 
     @Override
     public String toString() {

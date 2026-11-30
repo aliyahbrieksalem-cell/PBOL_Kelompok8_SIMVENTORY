@@ -28,8 +28,8 @@ public class UserDAO {
         }
         return null;
     }
-  
-   /** Mengambil semua akun, termasuk akun nonaktif (untuk halaman admin). */ 
+
+    /** Mengambil semua akun, termasuk akun nonaktif (untuk halaman admin). */
     public List<User> getAll() throws SQLException {
         List<User> users = new ArrayList<User>();
         String sql = "SELECT id_user, username, password, nama, role, aktif " +
@@ -64,7 +64,7 @@ public class UserDAO {
         }
     }
 
-    /** Menambahkan akun baru. Password mengikuti format demo pada sample_data.sql. */
+    /** Menambahkan akun baru. Password mengikuti format demo pada seed.sql. */
     public void tambah(User user) throws SQLException {
         String sql = "INSERT INTO users(username, password, nama, role, aktif) " +
                      "VALUES (?, ?, ?, ?, 1)";

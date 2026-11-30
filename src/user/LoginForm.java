@@ -4,14 +4,16 @@ import dashboard.MainMenu;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.sql.SQLException;
 
-/** Tampilan login INVENTRA. Autentikasi diproses oleh UserDAO. */
+/** Tampilan login INVENTRA. Validasi dan autentikasi diproses oleh AuthService. */
 public class LoginForm extends JFrame {
+    private static final int UKURAN_FONT_KECIL = 12;
+    private static final int UKURAN_FONT_NORMAL = 14;
+
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JButton loginButton = new JButton("MASUK");
-    private final UserDAO userDAO = new UserDAO();
+    private final AuthService authService = new AuthService();
     private final Color navy = new Color(25, 52, 85);
     private final Color gold = new Color(244, 180, 0);
 
@@ -29,8 +31,7 @@ public class LoginForm extends JFrame {
         JPanel background = new JPanel(new GridBagLayout());
         background.setBackground(new Color(239, 243, 249));
 
-        JPanel card = new JPanel();     
-        
+        JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBackground(Color.WHITE);
         card.setBorder(new EmptyBorder(30, 38, 28, 38));
@@ -63,7 +64,7 @@ public class LoginForm extends JFrame {
         loginButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         loginButton.setBackground(gold);
         loginButton.setForeground(navy);
-        loginButton.setFont(new Font("Arial", Font.BOLD, 14));
+        loginButton.setFont(new Font("Arial", Font.BOLD, UKURAN_FONT_NORMAL));
         loginButton.setFocusPainted(false);
         loginButton.setBorderPainted(false);
         loginButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -72,7 +73,7 @@ public class LoginForm extends JFrame {
 
         JLabel demo = new JLabel("Akun demo: admin / admin123", SwingConstants.CENTER);
         demo.setAlignmentX(Component.CENTER_ALIGNMENT);
-        demo.setFont(new Font("Arial", Font.PLAIN, 11));
+        demo.setFont(new Font("Arial", Font.PLAIN, UKURAN_FONT_KECIL));
         demo.setForeground(Color.GRAY);
         card.add(demo);
 
@@ -83,7 +84,7 @@ public class LoginForm extends JFrame {
 
     private void addLabel(JPanel panel, String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("Arial", Font.BOLD, 11));
+        label.setFont(new Font("Arial", Font.BOLD, UKURAN_FONT_KECIL));
         label.setForeground(navy);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(label);
@@ -92,7 +93,7 @@ public class LoginForm extends JFrame {
 
     private void styleField(JTextField field) {
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 37));
-        field.setFont(new Font("Arial", Font.PLAIN, 14));
+        field.setFont(new Font("Arial", Font.PLAIN, UKURAN_FONT_NORMAL));
         field.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(new Color(210, 218, 230)),
             new EmptyBorder(7, 10, 7, 10)
@@ -104,34 +105,20 @@ public class LoginForm extends JFrame {
         String username = usernameField.getText().trim();
         String password = new String(passwordField.getPassword());
 
-        if (username.isEmpty() || password.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                "Username dan password wajib diisi.", "Validasi", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
         loginButton.setEnabled(false);
         loginButton.setText("MEMERIKSA...");
         try {
-            User user = userDAO.login(username, password);
-            if (user == null) {
-                JOptionPane.showMessageDialog(this,
-                    "Login gagal. Periksa username/password atau status akun.",
-                    "Login gagal", JOptionPane.ERROR_MESSAGE);
-                passwordField.setText("");
-                passwordField.requestFocus();
-                return;
-            }
-
+            User user = authService.login(username, password);
             JOptionPane.showMessageDialog(this,
                 "Selamat datang, " + user.getNama() + "!",
                 "Login berhasil", JOptionPane.INFORMATION_MESSAGE);
             new MainMenu(user).setVisible(true);
             dispose();
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this,
-                "Tidak dapat terhubung ke database.\nPastikan MySQL aktif dan konfigurasi DBConnection benar.\n\nDetail: " + ex.getMessage(),
-                "Kesalahan database", JOptionPane.ERROR_MESSAGE);
+        } catch (AuthException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                "Login gagal", JOptionPane.ERROR_MESSAGE);
+            passwordField.setText("");
+            passwordField.requestFocus();
         } finally {
             loginButton.setEnabled(true);
             loginButton.setText("MASUK");
