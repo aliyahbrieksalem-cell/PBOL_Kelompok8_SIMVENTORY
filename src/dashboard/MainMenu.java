@@ -32,6 +32,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import transaksi.BarangKeluarForm;
+import transaksi.BarangMasukForm;
+import transaksi.LaporanForm;
 
 public class MainMenu extends JFrame {
 
@@ -49,6 +52,9 @@ public class MainMenu extends JFrame {
     private CardLayout cardLayout;
     private JPanel contentPanel;
     private DashboardForm dashboardForm;
+    private BarangMasukForm barangMasukForm;
+    private BarangKeluarForm barangKeluarForm;
+    private LaporanForm laporanForm;
     private final Map<String, JButton> sidebarButtons = new LinkedHashMap<>();
     private String activeCard = CARD_DASHBOARD;
 
@@ -162,9 +168,14 @@ public class MainMenu extends JFrame {
         contentPanel.add(buatPanelPenghubung("Data Barang", "Form Data Barang (masterdata.BarangForm)"), CARD_BARANG);
         contentPanel.add(buatPanelPenghubung("Data Supplier", "Form Data Supplier (masterdata.SupplierForm)"), CARD_SUPPLIER);
         contentPanel.add(buatPanelPenghubung("Data Gudang", "Form Data Gudang (masterdata.GudangForm)"), CARD_GUDANG);
-        contentPanel.add(buatPanelPenghubung("Barang Masuk", "Form Transaksi Barang Masuk (transaksi.BarangMasukForm)"), CARD_MASUK);
-        contentPanel.add(buatPanelPenghubung("Barang Keluar", "Form Transaksi Barang Keluar (transaksi.BarangKeluarForm)"), CARD_KELUAR);
-        contentPanel.add(buatPanelPenghubung("Laporan", "Form Laporan & Ekspor (transaksi.LaporanForm)"), CARD_LAPORAN);
+
+        // Integrasi form modul transaksi ke CardLayout
+        barangMasukForm = new BarangMasukForm();
+        barangKeluarForm = new BarangKeluarForm();
+        laporanForm = new LaporanForm();
+        contentPanel.add(barangMasukForm, CARD_MASUK);
+        contentPanel.add(barangKeluarForm, CARD_KELUAR);
+        contentPanel.add(laporanForm, CARD_LAPORAN);
 
         add(contentPanel, BorderLayout.CENTER);
     }
@@ -295,15 +306,23 @@ public class MainMenu extends JFrame {
 
     public void tampilkanPanel(String cardKey) {
         activeCard = cardKey;
+
+        // Refresh data form sebelum kartu ditampilkan agar stok dan riwayat selalu mutakhir
+        if (CARD_DASHBOARD.equals(cardKey)) {
+            dashboardForm.muatData(false);
+        } else if (CARD_MASUK.equals(cardKey)) {
+            barangMasukForm.muatData();
+        } else if (CARD_KELUAR.equals(cardKey)) {
+            barangKeluarForm.muatData();
+        } else if (CARD_LAPORAN.equals(cardKey)) {
+            laporanForm.muatData();
+        }
+
         cardLayout.show(contentPanel, cardKey);
 
         for (Map.Entry<String, JButton> entry : sidebarButtons.entrySet()) {
             boolean aktif = entry.getKey().equals(cardKey);
             UIStyle.styleSidebarButton(entry.getValue(), aktif);
-        }
-
-        if (CARD_DASHBOARD.equals(cardKey)) {
-            dashboardForm.muatData(false);
         }
     }
 
