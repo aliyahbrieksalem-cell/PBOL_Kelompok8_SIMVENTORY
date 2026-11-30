@@ -1,7 +1,7 @@
-package user;
+﻿package user;
 
 /**
- * Model/entitas untuk tabel users pada database INVENTRA.
+ * Model/entitas untuk tabel users pada database SIMVENTORY.
  * Menyimpan identitas pengguna yang berhasil login atau dikelola admin.
  */
 public class User {
