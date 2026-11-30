@@ -76,12 +76,17 @@ VALUES
 -- ---------------------------------------------------------
 
 INSERT IGNORE INTO barang_masuk
-(id_masuk, id_supplier, id_user, tanggal)
+(id_masuk, id_barang, id_supplier, id_gudang, id_user,
+ jumlah, tanggal, keterangan)
 VALUES
-(1, 1, 1, '2026-11-30 09:00:00'),
-(2, 2, 2, '2026-11-30 10:00:00'),
-(3, 3, 2, '2026-11-30 11:00:00');
+(1, 1, 1, 1, 1, 5, '2026-11-30 09:00:00',
+ 'Penerimaan laptop dari supplier'),
 
+(2, 2, 2, 4, 2, 10, '2026-11-30 10:00:00',
+ 'Penerimaan mouse dari supplier'),
+
+(3, 3, 3, 2, 2, 8, '2026-11-30 11:00:00',
+ 'Penerimaan keyboard dari supplier');
 
 -- ---------------------------------------------------------
 -- 6. DATA BARANG KELUAR

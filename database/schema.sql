@@ -48,19 +48,19 @@ CREATE TABLE IF NOT EXISTS users (
 -- TABLE: barang_masuk
 CREATE TABLE IF NOT EXISTS barang_masuk (
     id_masuk INT NOT NULL AUTO_INCREMENT,
+    id_barang INT NOT NULL,
     id_supplier INT NOT NULL,
+    id_gudang INT NOT NULL,
     id_user INT NOT NULL,
+    jumlah INT NOT NULL,
     tanggal DATETIME DEFAULT CURRENT_TIMESTAMP,
+    keterangan TEXT DEFAULT NULL,
     PRIMARY KEY (id_masuk),
-    KEY id_supplier (id_supplier),
-    KEY id_user (id_user),
-    CONSTRAINT barang_masuk_ibfk_1
-        FOREIGN KEY (id_supplier)
-        REFERENCES supplier (id_supplier),
-    CONSTRAINT barang_masuk_ibfk_2
-        FOREIGN KEY (id_user)
-        REFERENCES users (id_user)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    FOREIGN KEY (id_barang) REFERENCES barang(id_barang),
+    FOREIGN KEY (id_supplier) REFERENCES supplier(id_supplier),
+    FOREIGN KEY (id_gudang) REFERENCES gudang(id_gudang),
+    FOREIGN KEY (id_user) REFERENCES users(id_user)
+);
 
 -- TABLE: barang_keluar
 CREATE TABLE IF NOT EXISTS barang_keluar (

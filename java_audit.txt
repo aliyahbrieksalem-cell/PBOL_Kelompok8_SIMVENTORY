@@ -1,0 +1,951 @@
+﻿========================================
+FILE: C:\_Ainuha\_Ainuha IT\_Semester03\PBOL\TUBES\PBOL_Kelompok8_SIMVENTORY\src\dashboard\DashboardForm.java
+========================================
+package dashboard;
+
+import database.DBConnection;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+
+public class DashboardForm extends JPanel {
+
+    private final DashboardDAO dao;
+
+    private JLabel lblTotalStok;
+    private JLabel lblInfoStok;
+    private JLabel lblMasukHariIni;
+    private JLabel lblInfoMasuk;
+    private JLabel lblKeluarHariIni;
+    private JLabel lblInfoKeluar;
+    private JLabel lblStatusDb;
+
+    private JTable tblAktivitas;
+    private DefaultTableModel tableModel;
+
+    public DashboardForm() {
+        this(new DashboardDAO());
+    }
+
+    public DashboardForm(DashboardDAO dao) {
+        this.dao = dao;
+        initUI();
+        muatData(false);
+    }
+
+    private void initUI() {
+        setLayout(new BorderLayout(0, 20));
+        setBackground(UIStyle.BG_MAIN);
+        setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
+
+        // Header atas
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setOpaque(false);
+
+        JPanel titleBox = new JPanel();
+        titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
+        titleBox.setOpaque(false);
+
+        JLabel lblJudul = new JLabel("Dashboard");
+        lblJudul.setFont(UIStyle.FONT_TITLE);
+        lblJudul.setForeground(UIStyle.PRIMARY_DARK);
+
+        JLabel lblTanggal = new JLabel("Ringkasan gudang per " + UIStyle.formatTanggalSekarang());
+        lblTanggal.setFont(UIStyle.FONT_SUBTITLE);
+        lblTanggal.setForeground(UIStyle.TEXT_MUTED);
+
+        titleBox.add(lblJudul);
+        titleBox.add(Box.createVerticalStrut(4));
+        titleBox.add(lblTanggal);
+
+        JButton btnRefresh = new JButton("Refresh");
+        UIStyle.styleSecondaryButton(btnRefresh);
+        btnRefresh.addActionListener(e -> muatData(true));
+
+        JPanel rightHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        rightHeader.setOpaque(false);
+        rightHeader.add(btnRefresh);
+
+        headerPanel.add(titleBox, BorderLayout.WEST);
+        headerPanel.add(rightHeader, BorderLayout.EAST);
+
+        // Panel tengah: 3 kartu ringkasan + tabel aktivitas
+        JPanel centerPanel = new JPanel(new BorderLayout(0, 20));
+        centerPanel.setOpaque(false);
+
+        JPanel cardsPanel = new JPanel(new GridLayout(1, 3, 16, 0));
+        cardsPanel.setOpaque(false);
+
+        lblTotalStok = new JLabel("0");
+        lblInfoStok = new JLabel("0 jenis barang | 0 stok menipis");
+        cardsPanel.add(buatKartu(
+            "Total Stok Barang",
+            lblTotalStok,
+            lblInfoStok,
+            "icon_stok.png",
+            UIStyle.PRIMARY_DARK
+        ));
+
+        lblMasukHariIni = new JLabel("0");
+        lblInfoMasuk = new JLabel("0 transaksi hari ini");
+        cardsPanel.add(buatKartu(
+            "Barang Masuk Hari Ini",
+            lblMasukHariIni,
+            lblInfoMasuk,
+            "icon_masuk.png",
+            UIStyle.PRIMARY
+        ));
+
+        lblKeluarHariIni = new JLabel("0");
+        lblInfoKeluar = new JLabel("0 transaksi hari ini");
+        cardsPanel.add(buatKartu(
+            "Barang Keluar Hari Ini",
+            lblKeluarHariIni,
+            lblInfoKeluar,
+            "icon_keluar.png",
+            UIStyle.PRIMARY_DARK
+        ));
+
+        // Panel tabel aktivitas terbaru
+        JPanel tableWrapper = new JPanel(new BorderLayout(0, 10));
+        tableWrapper.setBackground(UIStyle.CARD_BG);
+        tableWrapper.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UIStyle.BORDER_WARM, 1),
+            BorderFactory.createEmptyBorder(16, 18, 16, 18)
+        ));
+
+        JPanel tableHeader = new JPanel(new BorderLayout());
+        tableHeader.setOpaque(false);
+
+        JLabel lblTabelJudul = new JLabel("Aktivitas Transaksi Terbaru");
+        lblTabelJudul.setFont(UIStyle.FONT_BOLD);
+        lblTabelJudul.setForeground(UIStyle.TEXT_DARK);
+
+        lblStatusDb = new JLabel("");
+        lblStatusDb.setFont(UIStyle.FONT_SMALL);
+        lblStatusDb.setForeground(UIStyle.TEXT_MUTED);
+
+        tableHeader.add(lblTabelJudul, BorderLayout.WEST);
+        tableHeader.add(lblStatusDb, BorderLayout.EAST);
+
+        String[] kolom = {"Tanggal", "Jenis", "Nama Barang", "Jumlah"};
+        tableModel = new DefaultTableModel(kolom, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        tblAktivitas = new JTable(tableModel);
+        tblAktivitas.setFont(UIStyle.FONT_BODY);
+        tblAktivitas.setRowHeight(30);
+        tblAktivitas.setShowGrid(true);
+        tblAktivitas.setGridColor(UIStyle.SURFACE_ALT);
+        tblAktivitas.setSelectionBackground(UIStyle.SURFACE_ALT);
+        tblAktivitas.setSelectionForeground(UIStyle.TEXT_DARK);
+        tblAktivitas.getTableHeader().setFont(UIStyle.FONT_BOLD);
+        tblAktivitas.getTableHeader().setBackground(UIStyle.SURFACE_ALT);
+        tblAktivitas.getTableHeader().setForeground(UIStyle.TEXT_DARK);
+        tblAktivitas.getTableHeader().setReorderingAllowed(false);
+
+        DefaultTableCellRenderer rightRenderer = new DefaultTableCellRenderer();
+        rightRenderer.setHorizontalAlignment(SwingConstants.RIGHT);
+        tblAktivitas.getColumnModel().getColumn(3).setCellRenderer(rightRenderer);
+
+        // Popup menu klik kanan untuk refresh tabel
+        JPopupMenu popupMenu = new JPopupMenu();
+        JMenuItem itemRefresh = new JMenuItem("Refresh Data");
+        itemRefresh.addActionListener(e -> muatData(true));
+        popupMenu.add(itemRefresh);
+
+        tblAktivitas.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                cekPopup(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                cekPopup(e);
+            }
+
+            private void cekPopup(MouseEvent e) {
+                if (e.isPopupTrigger()) {
+                    popupMenu.show(e.getComponent(), e.getX(), e.getY());
+                }
+            }
+        });
+
+        JScrollPane scrollPane = new JScrollPane(tblAktivitas);
+        scrollPane.setBorder(BorderFactory.createLineBorder(UIStyle.SURFACE_ALT, 1));
+        scrollPane.getViewport().setBackground(UIStyle.CARD_BG);
+
+        tableWrapper.add(tableHeader, BorderLayout.NORTH);
+        tableWrapper.add(scrollPane, BorderLayout.CENTER);
+
+        centerPanel.add(cardsPanel, BorderLayout.NORTH);
+        centerPanel.add(tableWrapper, BorderLayout.CENTER);
+
+        add(headerPanel, BorderLayout.NORTH);
+        add(centerPanel, BorderLayout.CENTER);
+    }
+
+    private JPanel buatKartu(String judul, JLabel lblNilai, JLabel lblInfo, String iconName, Color accentColor) {
+        JPanel card = new JPanel(new BorderLayout(0, 8));
+        card.setBackground(UIStyle.CARD_BG);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(3, 1, 1, 1, accentColor),
+            BorderFactory.createEmptyBorder(14, 16, 14, 16)
+        ));
+        card.setPreferredSize(new Dimension(200, 118));
+
+        JPanel topRow = new JPanel(new BorderLayout());
+        topRow.setOpaque(false);
+
+        JLabel lblJudul = new JLabel(judul);
+        lblJudul.setFont(UIStyle.FONT_BODY);
+        lblJudul.setForeground(UIStyle.TEXT_MUTED);
+        topRow.add(lblJudul, BorderLayout.WEST);
+
+        ImageIcon icon = UIStyle.loadIcon(iconName, 22, 22);
+        if (icon != null) {
+            JLabel lblIcon = new JLabel(icon);
+            topRow.add(lblIcon, BorderLayout.EAST);
+        }
+
+        lblNilai.setFont(UIStyle.FONT_CARD_VALUE);
+        lblNilai.setForeground(UIStyle.PRIMARY_DARK);
+
+        lblInfo.setFont(UIStyle.FONT_SMALL);
+        lblInfo.setForeground(UIStyle.TEXT_MUTED);
+
+        card.add(topRow, BorderLayout.NORTH);
+        card.add(lblNilai, BorderLayout.CENTER);
+        card.add(lblInfo, BorderLayout.SOUTH);
+
+        return card;
+    }
+
+    public void muatData(boolean tampilkanError) {
+        try {
+            int totalStok = dao.getTotalStok();
+            int jenisBarang = dao.getTotalJenisBarang();
+            int stokMenipis = dao.getJumlahStokMenipis();
+
+            int masukHariIni = dao.getTotalMasukHariIni();
+            int trxMasuk = dao.getJumlahTransaksiMasukHariIni();
+
+            int keluarHariIni = dao.getTotalKeluarHariIni();
+            int trxKeluar = dao.getJumlahTransaksiKeluarHariIni();
+
+            lblTotalStok.setText(UIStyle.formatAngka(totalStok) + " unit");
+            lblInfoStok.setText(jenisBarang + " jenis barang | " + stokMenipis + " stok menipis");
+
+            lblMasukHariIni.setText(UIStyle.formatAngka(masukHariIni) + " unit");
+            lblInfoMasuk.setText(trxMasuk + " transaksi hari ini");
+
+            lblKeluarHariIni.setText(UIStyle.formatAngka(keluarHariIni) + " unit");
+            lblInfoKeluar.setText(trxKeluar + " transaksi hari ini");
+
+            tableModel.setRowCount(0);
+            List<String[]> aktivitas = dao.getAktivitasTerbaru();
+            for (String[] row : aktivitas) {
+                tableModel.addRow(row);
+            }
+
+            lblStatusDb.setText("Terhubung");
+        } catch (SQLException ex) {
+            lblStatusDb.setText("Database belum terhubung");
+            if (tampilkanError) {
+                UIStyle.showError(this, "Gagal memuat data dashboard:\n" + ex.getMessage());
+            }
+        }
+    }
+}
+
+// Catatan: sesuaikan nama tabel/kolom di query jika berbeda dengan schema.sql Ainuha
+class DashboardDAO {
+
+    public static final int BATAS_STOK_MENIPIS = 5;
+
+    public int getTotalStok() throws SQLException {
+        return queryScalarInt("SELECT COALESCE(SUM(stok), 0) FROM barang");
+    }
+
+    public int getTotalJenisBarang() throws SQLException {
+        return queryScalarInt("SELECT COUNT(*) FROM barang");
+    }
+
+    public int getJumlahStokMenipis() throws SQLException {
+        String sql = "SELECT COUNT(*) FROM barang WHERE stok <= ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, BATAS_STOK_MENIPIS);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        }
+        return 0;
+    }
+
+    public int getTotalMasukHariIni() throws SQLException {
+        return queryScalarInt("SELECT COALESCE(SUM(jumlah), 0) FROM barang_masuk WHERE DATE(tanggal) = CURDATE()");
+    }
+
+    public int getJumlahTransaksiMasukHariIni() throws SQLException {
+        return queryScalarInt("SELECT COUNT(*) FROM barang_masuk WHERE DATE(tanggal) = CURDATE()");
+    }
+
+    public int getTotalKeluarHariIni() throws SQLException {
+        return queryScalarInt("SELECT COALESCE(SUM(jumlah), 0) FROM barang_keluar WHERE DATE(tanggal) = CURDATE()");
+    }
+
+    public int getJumlahTransaksiKeluarHariIni() throws SQLException {
+        return queryScalarInt("SELECT COUNT(*) FROM barang_keluar WHERE DATE(tanggal) = CURDATE()");
+    }
+
+    public List<String[]> getAktivitasTerbaru() throws SQLException {
+        List<String[]> list = new ArrayList<>();
+        String sql =
+            "SELECT DATE_FORMAT(bm.tanggal, '%d %b %Y') AS tgl, 'Barang Masuk' AS jenis, " +
+            "b.nama_barang, bm.jumlah " +
+            "FROM barang_masuk bm JOIN barang b ON bm.id_barang = b.id_barang " +
+            "UNION ALL " +
+            "SELECT DATE_FORMAT(bk.tanggal, '%d %b %Y') AS tgl, 'Barang Keluar' AS jenis, " +
+            "b.nama_barang, bk.jumlah " +
+            "FROM barang_keluar bk JOIN barang b ON bk.id_barang = b.id_barang " +
+            "ORDER BY tgl DESC LIMIT 10";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(new String[]{
+                    rs.getString("tgl"),
+                    rs.getString("jenis"),
+                    rs.getString("nama_barang"),
+                    String.valueOf(rs.getInt("jumlah"))
+                });
+            }
+        }
+        return list;
+    }
+
+    private int queryScalarInt(String sql) throws SQLException {
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        }
+        return 0;
+    }
+}
+
+
+========================================
+FILE: C:\_Ainuha\_Ainuha IT\_Semester03\PBOL\TUBES\PBOL_Kelompok8_SIMVENTORY\src\dashboard\MainMenu.java
+========================================
+package dashboard;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Image;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.File;
+import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+
+public class MainMenu extends JFrame {
+
+    private static final String CARD_DASHBOARD = "dashboard";
+    private static final String CARD_BARANG    = "barang";
+    private static final String CARD_SUPPLIER  = "supplier";
+    private static final String CARD_GUDANG    = "gudang";
+    private static final String CARD_MASUK     = "masuk";
+    private static final String CARD_KELUAR    = "keluar";
+    private static final String CARD_LAPORAN   = "laporan";
+
+    private final String username;
+    private final String role;
+
+    private CardLayout cardLayout;
+    private JPanel contentPanel;
+    private DashboardForm dashboardForm;
+    private final Map<String, JButton> sidebarButtons = new LinkedHashMap<>();
+    private String activeCard = CARD_DASHBOARD;
+
+    public MainMenu() {
+        this("Admin", "Admin");
+    }
+
+    public MainMenu(String username, String role) {
+        this.username = username;
+        this.role = role;
+        initFrame();
+        initMenuBar();
+        initLayout();
+        tampilkanPanel(CARD_DASHBOARD);
+    }
+
+    private void initFrame() {
+        setTitle("SIMVEN - Sistem Manajemen Gudang");
+        setSize(1080, 660);
+        setMinimumSize(new Dimension(900, 560));
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        ImageIcon logo = UIStyle.loadLogo(64);
+        if (logo != null) {
+            setIconImage(logo.getImage());
+        }
+    }
+
+    private void initMenuBar() {
+        JMenuBar menuBar = new JMenuBar();
+
+        JMenu menuFile = new JMenu("File");
+        JMenuItem itemDashboard = new JMenuItem("Dashboard");
+        JMenuItem itemRefresh = new JMenuItem("Refresh Dashboard");
+        JMenuItem itemLogout = new JMenuItem("Logout");
+        JMenuItem itemKeluar = new JMenuItem("Keluar");
+
+        itemDashboard.addActionListener(e -> tampilkanPanel(CARD_DASHBOARD));
+        itemRefresh.addActionListener(e -> dashboardForm.muatData(true));
+        itemLogout.addActionListener(e -> prosesLogout());
+        itemKeluar.addActionListener(e -> prosesKeluar());
+
+        menuFile.add(itemDashboard);
+        menuFile.add(itemRefresh);
+        menuFile.addSeparator();
+        menuFile.add(itemLogout);
+        menuFile.add(itemKeluar);
+        menuBar.add(menuFile);
+
+        // Role Petugas tidak mendapat akses menu Data Master
+        if (isAdmin()) {
+            JMenu menuMaster = new JMenu("Data Master");
+            JMenuItem itemBarang = new JMenuItem("Data Barang");
+            JMenuItem itemSupplier = new JMenuItem("Data Supplier");
+            JMenuItem itemGudang = new JMenuItem("Data Gudang");
+
+            itemBarang.addActionListener(e -> tampilkanPanel(CARD_BARANG));
+            itemSupplier.addActionListener(e -> tampilkanPanel(CARD_SUPPLIER));
+            itemGudang.addActionListener(e -> tampilkanPanel(CARD_GUDANG));
+
+            menuMaster.add(itemBarang);
+            menuMaster.add(itemSupplier);
+            menuMaster.add(itemGudang);
+            menuBar.add(menuMaster);
+        }
+
+        JMenu menuTransaksi = new JMenu("Transaksi");
+        JMenuItem itemMasuk = new JMenuItem("Barang Masuk");
+        JMenuItem itemKeluarApp = new JMenuItem("Barang Keluar");
+        JMenuItem itemLaporan = new JMenuItem("Laporan");
+
+        itemMasuk.addActionListener(e -> tampilkanPanel(CARD_MASUK));
+        itemKeluarApp.addActionListener(e -> tampilkanPanel(CARD_KELUAR));
+        itemLaporan.addActionListener(e -> tampilkanPanel(CARD_LAPORAN));
+
+        menuTransaksi.add(itemMasuk);
+        menuTransaksi.add(itemKeluarApp);
+        menuTransaksi.addSeparator();
+        menuTransaksi.add(itemLaporan);
+        menuBar.add(menuTransaksi);
+
+        JMenu menuBantuan = new JMenu("Bantuan");
+        JMenuItem itemTentang = new JMenuItem("Tentang Aplikasi");
+        itemTentang.addActionListener(e -> UIStyle.showInfo(
+            this,
+            "SIMVEN - Sistem Manajemen Gudang\nPBOL Kelompok 8"
+        ));
+        menuBantuan.add(itemTentang);
+        menuBar.add(menuBantuan);
+
+        setJMenuBar(menuBar);
+    }
+
+    private void initLayout() {
+        setLayout(new BorderLayout());
+
+        JPanel sidebar = buatSidebar();
+        add(sidebar, BorderLayout.WEST);
+
+        cardLayout = new CardLayout();
+        contentPanel = new JPanel(cardLayout);
+        contentPanel.setBackground(UIStyle.BG_MAIN);
+
+        dashboardForm = new DashboardForm();
+        contentPanel.add(dashboardForm, CARD_DASHBOARD);
+
+        // Panel penghubung ke form anggota lain (Patrica & Jeli)
+        // Jika form teman berupa JPanel, ganti buatPanelPenghubung(...) dengan instance formnya.
+        // Jika form teman berupa JFrame terpisah, panggil new NamaForm().setVisible(true) dari tombolnya.
+        contentPanel.add(buatPanelPenghubung("Data Barang", "Form Data Barang (masterdata.BarangForm)"), CARD_BARANG);
+        contentPanel.add(buatPanelPenghubung("Data Supplier", "Form Data Supplier (masterdata.SupplierForm)"), CARD_SUPPLIER);
+        contentPanel.add(buatPanelPenghubung("Data Gudang", "Form Data Gudang (masterdata.GudangForm)"), CARD_GUDANG);
+        contentPanel.add(buatPanelPenghubung("Barang Masuk", "Form Transaksi Barang Masuk (transaksi.BarangMasukForm)"), CARD_MASUK);
+        contentPanel.add(buatPanelPenghubung("Barang Keluar", "Form Transaksi Barang Keluar (transaksi.BarangKeluarForm)"), CARD_KELUAR);
+        contentPanel.add(buatPanelPenghubung("Laporan", "Form Laporan & Ekspor (transaksi.LaporanForm)"), CARD_LAPORAN);
+
+        add(contentPanel, BorderLayout.CENTER);
+    }
+
+    private JPanel buatSidebar() {
+        JPanel sidebar = new JPanel(new BorderLayout());
+        sidebar.setPreferredSize(new Dimension(225, 0));
+        sidebar.setBackground(UIStyle.PRIMARY_DARK);
+
+        // Brand atas
+        JPanel brandPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 14));
+        brandPanel.setOpaque(false);
+        brandPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, UIStyle.PRIMARY));
+
+        ImageIcon logo = UIStyle.loadLogo(40);
+        if (logo != null) {
+            JLabel lblLogo = new JLabel(logo);
+            lblLogo.setBorder(BorderFactory.createLineBorder(UIStyle.BORDER_WARM, 1));
+            brandPanel.add(lblLogo);
+        }
+
+        JPanel brandText = new JPanel();
+        brandText.setLayout(new BoxLayout(brandText, BoxLayout.Y_AXIS));
+        brandText.setOpaque(false);
+
+        JLabel lblApp = new JLabel("SIMVEN");
+        lblApp.setFont(UIStyle.FONT_TITLE);
+        lblApp.setForeground(UIStyle.BG_MAIN);
+
+        JLabel lblSub = new JLabel("Sistem Gudang");
+        lblSub.setFont(UIStyle.FONT_SMALL);
+        lblSub.setForeground(UIStyle.SURFACE_ALT);
+
+        brandText.add(lblApp);
+        brandText.add(lblSub);
+        brandPanel.add(brandText);
+
+        // Daftar tombol navigasi
+        JPanel navPanel = new JPanel();
+        navPanel.setLayout(new BoxLayout(navPanel, BoxLayout.Y_AXIS));
+        navPanel.setOpaque(false);
+        navPanel.setBorder(BorderFactory.createEmptyBorder(14, 0, 14, 0));
+
+        tambahTombolNav(navPanel, "Dashboard", CARD_DASHBOARD);
+
+        if (isAdmin()) {
+            tambahLabelBagian(navPanel, "DATA MASTER");
+            tambahTombolNav(navPanel, "Data Barang", CARD_BARANG);
+            tambahTombolNav(navPanel, "Data Supplier", CARD_SUPPLIER);
+            tambahTombolNav(navPanel, "Data Gudang", CARD_GUDANG);
+        }
+
+        tambahLabelBagian(navPanel, "TRANSAKSI");
+        tambahTombolNav(navPanel, "Barang Masuk", CARD_MASUK);
+        tambahTombolNav(navPanel, "Barang Keluar", CARD_KELUAR);
+        tambahTombolNav(navPanel, "Laporan", CARD_LAPORAN);
+
+        // Bagian bawah: info user & logout
+        JPanel footerPanel = new JPanel(new BorderLayout(0, 10));
+        footerPanel.setOpaque(false);
+        footerPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(1, 0, 0, 0, UIStyle.PRIMARY),
+            BorderFactory.createEmptyBorder(12, 16, 14, 16)
+        ));
+
+        JPanel userBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        userBox.setOpaque(false);
+        ImageIcon userIcon = UIStyle.loadIcon("icon_user.png", 20, 20);
+        if (userIcon != null) {
+            userBox.add(new JLabel(userIcon));
+        }
+
+        JLabel lblUser = new JLabel(username + " (" + role + ")");
+        lblUser.setFont(UIStyle.FONT_SMALL);
+        lblUser.setForeground(UIStyle.SURFACE_ALT);
+        userBox.add(lblUser);
+
+        JButton btnLogout = new JButton("Logout");
+        UIStyle.styleDangerButton(btnLogout);
+        btnLogout.addActionListener(e -> prosesLogout());
+
+        footerPanel.add(userBox, BorderLayout.NORTH);
+        footerPanel.add(btnLogout, BorderLayout.SOUTH);
+
+        sidebar.add(brandPanel, BorderLayout.NORTH);
+        sidebar.add(navPanel, BorderLayout.CENTER);
+        sidebar.add(footerPanel, BorderLayout.SOUTH);
+
+        return sidebar;
+    }
+
+    private void tambahLabelBagian(JPanel parent, String teks) {
+        parent.add(Box.createVerticalStrut(12));
+        JLabel lbl = new JLabel(teks);
+        lbl.setFont(UIStyle.FONT_SMALL);
+        lbl.setForeground(UIStyle.BORDER_WARM);
+        lbl.setBorder(BorderFactory.createEmptyBorder(4, 18, 4, 14));
+        lbl.setAlignmentX(LEFT_ALIGNMENT);
+        parent.add(lbl);
+    }
+
+    private void tambahTombolNav(JPanel parent, String teks, String cardKey) {
+        JButton btn = new JButton(teks);
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        btn.setAlignmentX(LEFT_ALIGNMENT);
+        UIStyle.styleSidebarButton(btn, cardKey.equals(activeCard));
+
+        btn.addActionListener(e -> tampilkanPanel(cardKey));
+        btn.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                if (!cardKey.equals(activeCard)) {
+                    btn.setBackground(UIStyle.PRIMARY);
+                }
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                if (!cardKey.equals(activeCard)) {
+                    btn.setBackground(UIStyle.PRIMARY_DARK);
+                }
+            }
+        });
+
+        sidebarButtons.put(cardKey, btn);
+        parent.add(btn);
+    }
+
+    public void tampilkanPanel(String cardKey) {
+        activeCard = cardKey;
+        cardLayout.show(contentPanel, cardKey);
+
+        for (Map.Entry<String, JButton> entry : sidebarButtons.entrySet()) {
+            boolean aktif = entry.getKey().equals(cardKey);
+            UIStyle.styleSidebarButton(entry.getValue(), aktif);
+        }
+
+        if (CARD_DASHBOARD.equals(cardKey)) {
+            dashboardForm.muatData(false);
+        }
+    }
+
+    private JPanel buatPanelPenghubung(String judul, String keterangan) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(UIStyle.BG_MAIN);
+        panel.setBorder(BorderFactory.createEmptyBorder(28, 28, 28, 28));
+
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(UIStyle.CARD_BG);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UIStyle.BORDER_WARM, 1),
+            BorderFactory.createEmptyBorder(24, 24, 24, 24)
+        ));
+
+        JLabel lblJudul = new JLabel(judul);
+        lblJudul.setFont(UIStyle.FONT_TITLE);
+        lblJudul.setForeground(UIStyle.PRIMARY_DARK);
+
+        JLabel lblKet = new JLabel(keterangan);
+        lblKet.setFont(UIStyle.FONT_BODY);
+        lblKet.setForeground(UIStyle.TEXT_MUTED);
+
+        card.add(lblJudul);
+        card.add(Box.createVerticalStrut(8));
+        card.add(lblKet);
+
+        panel.add(card, BorderLayout.NORTH);
+        return panel;
+    }
+
+    private boolean isAdmin() {
+        return "Admin".equalsIgnoreCase(role);
+    }
+
+    private void prosesLogout() {
+        int pilihan = JOptionPane.showConfirmDialog(
+            this,
+            "Yakin ingin logout dari akun " + username + "?",
+            "Konfirmasi Logout",
+            JOptionPane.YES_NO_OPTION
+        );
+        if (pilihan == JOptionPane.YES_OPTION) {
+            dispose();
+            // Hubungkan ke LoginForm milik Aliyah:
+            // new user.LoginForm().setVisible(true);
+        }
+    }
+
+    private void prosesKeluar() {
+        int pilihan = JOptionPane.showConfirmDialog(
+            this,
+            "Tutup aplikasi SIMVEN?",
+            "Konfirmasi Keluar",
+            JOptionPane.YES_NO_OPTION
+        );
+        if (pilihan == JOptionPane.YES_OPTION) {
+            System.exit(0);
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            MainMenu menu = new MainMenu("Vascha", "Admin");
+            menu.setVisible(true);
+        });
+    }
+}
+
+class UIStyle {
+
+    // Palet warna utama
+    public static final Color PRIMARY_DARK = new Color(0x53, 0x1B, 0x24);
+    public static final Color PRIMARY      = new Color(0x6A, 0x29, 0x31);
+    public static final Color BORDER_WARM  = new Color(0xC6, 0xB7, 0xA2);
+    public static final Color SURFACE_ALT  = new Color(0xE7, 0xD8, 0xC3);
+    public static final Color BG_MAIN      = new Color(0xF3, 0xEC, 0xE2);
+
+    // Warna pendukung
+    public static final Color CARD_BG      = new Color(0xFC, 0xFA, 0xF7);
+    public static final Color TEXT_DARK    = new Color(0x2B, 0x16, 0x19);
+    public static final Color TEXT_MUTED   = new Color(0x6E, 0x5B, 0x5D);
+    public static final Color DANGER       = new Color(0x9E, 0x2A, 0x2B);
+
+    // Font seragam
+    public static final Font FONT_TITLE      = new Font("Segoe UI", Font.BOLD, 20);
+    public static final Font FONT_SUBTITLE   = new Font("Segoe UI", Font.PLAIN, 13);
+    public static final Font FONT_CARD_VALUE = new Font("Segoe UI", Font.BOLD, 24);
+    public static final Font FONT_BODY       = new Font("Segoe UI", Font.PLAIN, 13);
+    public static final Font FONT_BOLD       = new Font("Segoe UI", Font.BOLD, 13);
+    public static final Font FONT_SMALL      = new Font("Segoe UI", Font.PLAIN, 12);
+
+    private static final Locale LOCALE_ID = Locale.forLanguageTag("id-ID");
+    public static void stylePrimaryButton(JButton btn) {
+        btn.setFont(FONT_BOLD);
+        btn.setBackground(PRIMARY_DARK);
+        btn.setForeground(BG_MAIN);
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    }
+
+    public static void styleSecondaryButton(JButton btn) {
+        btn.setFont(FONT_BOLD);
+        btn.setBackground(SURFACE_ALT);
+        btn.setForeground(TEXT_DARK);
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(BORDER_WARM, 1),
+            BorderFactory.createEmptyBorder(7, 14, 7, 14)
+        ));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    }
+
+    public static void styleSidebarButton(JButton btn, boolean aktif) {
+        btn.setFont(FONT_BODY);
+        btn.setHorizontalAlignment(SwingConstants.LEFT);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setOpaque(true);
+        btn.setBackground(aktif ? PRIMARY : PRIMARY_DARK);
+        btn.setForeground(BG_MAIN);
+        btn.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 14));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    }
+
+    public static void styleDangerButton(JButton btn) {
+        btn.setFont(FONT_BOLD);
+        btn.setBackground(DANGER);
+        btn.setForeground(BG_MAIN);
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createEmptyBorder(9, 14, 9, 14));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    }
+
+    public static ImageIcon loadLogo(int size) {
+        String[] names = {"logo.png", "logo.jpg", "logo.jpeg"};
+        for (String name : names) {
+            ImageIcon icon = loadIcon(name, size, size);
+            if (icon != null) {
+                return icon;
+            }
+        }
+        return null;
+    }
+
+    public static ImageIcon loadIcon(String fileName, int width, int height) {
+        String[] paths = {
+            "assets/" + fileName,
+            "../assets/" + fileName
+        };
+        for (String path : paths) {
+            File file = new File(path);
+            if (file.exists()) {
+                ImageIcon raw = new ImageIcon(file.getAbsolutePath());
+                Image scaled = raw.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH);
+                return new ImageIcon(scaled);
+            }
+        }
+        return null;
+    }
+
+    public static String formatAngka(int angka) {
+        return NumberFormat.getIntegerInstance(LOCALE_ID).format(angka);
+    }
+
+    public static String formatTanggalSekarang() {
+        SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy", LOCALE_ID);
+        return sdf.format(new Date());
+    }
+
+    public static void showError(Component parent, String pesan) {
+        JOptionPane.showMessageDialog(parent, pesan, "Terjadi Kesalahan", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public static void showInfo(Component parent, String pesan) {
+        JOptionPane.showMessageDialog(parent, pesan, "Informasi", JOptionPane.INFORMATION_MESSAGE);
+    }
+}
+
+
+========================================
+FILE: C:\_Ainuha\_Ainuha IT\_Semester03\PBOL\TUBES\PBOL_Kelompok8_SIMVENTORY\src\database\DBConnection.java
+========================================
+package database;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
+
+public class DBConnection {
+
+    private static final Map<String, String> env = loadEnv();
+
+    private static Map<String, String> loadEnv() {
+        Map<String, String> map = new HashMap<>();
+        Path path = Path.of(".env");
+        if (!Files.exists(path)) {
+            return map;
+        }
+        try {
+            for (String line : Files.readAllLines(path)) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#") || !trimmed.contains("=")) {
+                    continue;
+                }
+                int idx = trimmed.indexOf('=');
+                String key = trimmed.substring(0, idx).trim();
+                String val = trimmed.substring(idx + 1).trim();
+                if ((val.startsWith("\"") && val.endsWith("\"")) || (val.startsWith("'") && val.endsWith("'"))) {
+                    val = val.substring(1, val.length() - 1);
+                }
+                map.put(key, val);
+            }
+        } catch (IOException ignored) {
+        }
+        return map;
+    }
+
+    private static String getEnv(String key, String defaultValue) {
+        if (env.containsKey(key) && !env.get(key).isEmpty()) {
+            return env.get(key);
+        }
+        String sys = System.getenv(key);
+        return (sys != null && !sys.isEmpty()) ? sys : defaultValue;
+    }
+
+    public static Connection getConnection() throws SQLException {
+        String host = getEnv("DB_HOST", "127.0.0.1");
+        String port = getEnv("DB_PORT", "3306");
+        String db = getEnv("DB_DATABASE", "simventory_db");
+        String user = getEnv("DB_USERNAME", "root");
+        String password = getEnv("DB_PASSWORD", "");
+
+        String url = "jdbc:mysql://" + host + ":" + port + "/" + db;
+        return DriverManager.getConnection(url, user, password);
+    }
+}
+
+
+========================================
+FILE: C:\_Ainuha\_Ainuha IT\_Semester03\PBOL\TUBES\PBOL_Kelompok8_SIMVENTORY\src\database\TestConnection.java
+========================================
+package database;
+
+import java.sql.Connection;
+
+public class TestConnection {
+    public static void main(String[] args) {
+        try {
+            Connection conn = DBConnection.getConnection();
+
+            if (conn != null) {
+                System.out.println("Koneksi database berhasil!");
+                conn.close();
+            }
+        } catch (Exception e) {
+            System.out.println("Koneksi database gagal!");
+            e.printStackTrace();
+        }
+    }
+}
+
+
