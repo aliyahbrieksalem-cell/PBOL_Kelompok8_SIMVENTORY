@@ -11,7 +11,6 @@ public class TestConnection {
                 System.out.println("Koneksi database berhasil!");
                 conn.close();
             }
-
         } catch (Exception e) {
             System.out.println("Koneksi database gagal!");
             e.printStackTrace();
