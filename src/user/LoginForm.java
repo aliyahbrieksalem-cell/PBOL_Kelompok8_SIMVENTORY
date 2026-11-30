@@ -15,17 +15,22 @@ public class LoginForm extends JFrame {
     private static final int TINGGI_FIELD = 38;
     private static final int TINGGI_TOMBOL = 42;
 
+    private static final Color MAROON      = new Color(0x6A, 0x29, 0x31);
+    private static final Color MAROON_TUA  = new Color(0x53, 0x1B, 0x24);
+    private static final Color KREM        = new Color(0xF3, 0xEC, 0xE2);
+    private static final Color KREM_TOMBOL = new Color(0xE7, 0xD8, 0xC3);
+    private static final Color KARTU       = new Color(0xFC, 0xFA, 0xF7);
+    private static final Color GARIS       = new Color(0xC6, 0xB7, 0xA2);
+
     private final JTextField usernameField = new JTextField();
     private final JPasswordField passwordField = new JPasswordField();
     private final JButton loginButton = new JButton("MASUK");
     private final AuthService authService = new AuthService();
-    private final Color navy = new Color(25, 52, 85);
-    private final Color gold = new Color(244, 180, 0);
 
     public LoginForm() {
         setTitle(NAMA_APLIKASI + " | Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(470, 460);
+        setSize(470, 500);
         setResizable(false);
         setLocationRelativeTo(null);
         buildUI();
@@ -34,67 +39,79 @@ public class LoginForm extends JFrame {
 
     private void buildUI() {
         JPanel background = new JPanel(new GridBagLayout());
-        background.setBackground(new Color(239, 243, 249));
+        background.setBackground(KREM);
 
-        JPanel card = new JPanel();
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(Color.WHITE);
-        card.setBorder(new EmptyBorder(30, 38, 28, 38));
-        card.setPreferredSize(new Dimension(390, 380));
+        JPanel card = new JPanel(new BorderLayout());
+        card.setBackground(KARTU);
+        card.setBorder(BorderFactory.createLineBorder(MAROON, 1));
+        card.setPreferredSize(new Dimension(390, 420));
 
-        JLabel logo = new JLabel(NAMA_APLIKASI, SwingConstants.CENTER);
-        logo.setFont(new Font("Arial", Font.BOLD, UKURAN_FONT_JUDUL));
-        logo.setForeground(navy);
-        tengahkan(logo);
-
-        JLabel subtitle = new JLabel(SUBJUDUL_APLIKASI, SwingConstants.CENTER);
-        subtitle.setFont(new Font("Arial", Font.PLAIN, 13));
-        subtitle.setForeground(new Color(105, 115, 130));
-        tengahkan(subtitle);
-
-        card.add(logo);
-        card.add(Box.createVerticalStrut(5));
-        card.add(subtitle);
-        card.add(Box.createVerticalStrut(27));
-
-        card.add(buatBarisLabel("USERNAME"));
-        card.add(Box.createVerticalStrut(6));
-        styleField(usernameField);
-        card.add(usernameField);
-        card.add(Box.createVerticalStrut(15));
-
-        card.add(buatBarisLabel("PASSWORD"));
-        card.add(Box.createVerticalStrut(6));
-        styleField(passwordField);
-        card.add(passwordField);
-        card.add(Box.createVerticalStrut(23));
-
-        styleTombol();
-        card.add(loginButton);
-        card.add(Box.createVerticalStrut(13));
-
-        JLabel demo = new JLabel("Akun demo: admin / admin123", SwingConstants.CENTER);
-        demo.setFont(new Font("Arial", Font.PLAIN, UKURAN_FONT_KECIL));
-        demo.setForeground(Color.GRAY);
-        tengahkan(demo);
-        card.add(demo);
+        card.add(buatHeader(), BorderLayout.NORTH);
+        card.add(buatForm(), BorderLayout.CENTER);
 
         background.add(card);
         setContentPane(background);
         loginButton.addActionListener(e -> prosesLogin());
     }
 
-    /** Semua komponen memakai alignment yang sama agar BoxLayout tidak menggeser. */
-    private void tengahkan(JComponent c) {
-        c.setAlignmentX(Component.CENTER_ALIGNMENT);
-        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
+    private JPanel buatHeader() {
+        JPanel header = new JPanel();
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setBackground(MAROON);
+        header.setBorder(new EmptyBorder(22, 20, 20, 20));
+
+        JLabel logo = new JLabel(NAMA_APLIKASI);
+        logo.setFont(new Font("Arial", Font.BOLD, UKURAN_FONT_JUDUL));
+        logo.setForeground(KREM);
+        logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel subtitle = new JLabel(SUBJUDUL_APLIKASI);
+        subtitle.setFont(new Font("Arial", Font.PLAIN, UKURAN_FONT_NORMAL));
+        subtitle.setForeground(KREM_TOMBOL);
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        header.add(logo);
+        header.add(Box.createVerticalStrut(4));
+        header.add(subtitle);
+        return header;
     }
 
-    /** Label dibungkus panel supaya tetap rata kiri tanpa merusak alignment card. */
+    private JPanel buatForm() {
+        JPanel form = new JPanel();
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        form.setBackground(KARTU);
+        form.setBorder(new EmptyBorder(24, 38, 20, 38));
+
+        form.add(buatBarisLabel("USERNAME"));
+        form.add(Box.createVerticalStrut(6));
+        styleField(usernameField);
+        form.add(usernameField);
+        form.add(Box.createVerticalStrut(16));
+
+        form.add(buatBarisLabel("PASSWORD"));
+        form.add(Box.createVerticalStrut(6));
+        styleField(passwordField);
+        form.add(passwordField);
+        form.add(Box.createVerticalStrut(24));
+
+        styleTombol();
+        form.add(loginButton);
+        form.add(Box.createVerticalStrut(14));
+
+        JLabel demo = new JLabel("Akun demo: admin / admin123", SwingConstants.CENTER);
+        demo.setFont(new Font("Arial", Font.PLAIN, UKURAN_FONT_KECIL));
+        demo.setForeground(Color.GRAY);
+        demo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        demo.setMaximumSize(new Dimension(Integer.MAX_VALUE, demo.getPreferredSize().height));
+        form.add(demo);
+        return form;
+    }
+
+    /** Label dibungkus panel supaya rata kiri tanpa merusak alignment BoxLayout. */
     private JPanel buatBarisLabel(String text) {
         JLabel label = new JLabel(text);
         label.setFont(new Font("Arial", Font.BOLD, UKURAN_FONT_KECIL));
-        label.setForeground(navy);
+        label.setForeground(MAROON);
 
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
@@ -106,8 +123,9 @@ public class LoginForm extends JFrame {
 
     private void styleField(JTextField field) {
         field.setFont(new Font("Arial", Font.PLAIN, UKURAN_FONT_NORMAL));
+        field.setBackground(Color.WHITE);
         field.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(210, 218, 230)),
+            BorderFactory.createLineBorder(GARIS),
             new EmptyBorder(7, 10, 7, 10)
         ));
         field.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -119,8 +137,8 @@ public class LoginForm extends JFrame {
         loginButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         loginButton.setPreferredSize(new Dimension(100, TINGGI_TOMBOL));
         loginButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, TINGGI_TOMBOL));
-        loginButton.setBackground(gold);
-        loginButton.setForeground(navy);
+        loginButton.setBackground(MAROON);
+        loginButton.setForeground(KREM);
         loginButton.setFont(new Font("Arial", Font.BOLD, UKURAN_FONT_NORMAL));
         loginButton.setFocusPainted(false);
         loginButton.setBorderPainted(false);
