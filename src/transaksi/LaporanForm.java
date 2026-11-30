@@ -277,7 +277,7 @@ public class LaporanForm extends JPanel implements ActionListener {
     }
 
     public void muatData() {
-        muatDataInternal(null, null, "Semua", false);
+        muatDataInternal(null, null, "Semua", true);
     }
 
     public void muatData(LocalDate tglMulai, LocalDate tglSelesai, String jenisFilter) {

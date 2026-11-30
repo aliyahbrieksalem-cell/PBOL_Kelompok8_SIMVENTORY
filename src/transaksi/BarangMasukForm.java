@@ -62,7 +62,7 @@ public class BarangMasukForm extends JPanel implements ActionListener {
     public BarangMasukForm() {
         super(new BorderLayout(0, 20));
         initUI();
-        muatData(false);
+        muatData();
     }
 
     public BarangMasukForm(int currentUserId) {
@@ -294,7 +294,7 @@ public class BarangMasukForm extends JPanel implements ActionListener {
 
     // Muat ulang item ComboBox dan riwayat tabel dari database
     public void muatData() {
-        muatData(false);
+        muatData(true);
     }
 
     private void muatData(boolean tampilkanError) {

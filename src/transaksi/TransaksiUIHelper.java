@@ -26,42 +26,39 @@ import javax.swing.text.JTextComponent;
 // Helper styling UI modul transaksi agar seragam dengan UIStyle pada dashboard
 public final class TransaksiUIHelper {
 
-    // Palet warna utama (identik dengan dashboard.UIStyle)
     public static final Color PRIMARY_DARK = new Color(0x53, 0x1B, 0x24);
-    public static final Color PRIMARY      = new Color(0x6A, 0x29, 0x31);
-    public static final Color BORDER_WARM  = new Color(0xC6, 0xB7, 0xA2);
-    public static final Color SURFACE_ALT  = new Color(0xE7, 0xD8, 0xC3);
-    public static final Color BG_MAIN      = new Color(0xF3, 0xEC, 0xE2);
+    public static final Color PRIMARY = new Color(0x6A, 0x29, 0x31);
+    public static final Color BORDER_WARM = new Color(0xC6, 0xB7, 0xA2);
+    public static final Color SURFACE_ALT = new Color(0xE7, 0xD8, 0xC3);
+    public static final Color BG_MAIN = new Color(0xF3, 0xEC, 0xE2);
 
-    // Warna pendukung
-    public static final Color CARD_BG      = new Color(0xFC, 0xFA, 0xF7);
-    public static final Color TEXT_DARK    = new Color(0x2B, 0x16, 0x19);
-    public static final Color TEXT_MUTED   = new Color(0x6E, 0x5B, 0x5D);
-    public static final Color DANGER       = new Color(0x9E, 0x2A, 0x2B);
+    public static final Color CARD_BG = new Color(0xFC, 0xFA, 0xF7);
+    public static final Color TEXT_DARK = new Color(0x2B, 0x16, 0x19);
+    public static final Color TEXT_MUTED = new Color(0x6E, 0x5B, 0x5D);
+    public static final Color DANGER = new Color(0x9E, 0x2A, 0x2B);
 
-    // Font seragam
-    public static final Font FONT_TITLE      = new Font("Segoe UI", Font.BOLD, 20);
-    public static final Font FONT_SUBTITLE   = new Font("Segoe UI", Font.PLAIN, 13);
+    public static final Font FONT_TITLE = new Font("Segoe UI", Font.BOLD, 20);
+    public static final Font FONT_SUBTITLE = new Font("Segoe UI", Font.PLAIN, 13);
     public static final Font FONT_CARD_VALUE = new Font("Segoe UI", Font.BOLD, 24);
-    public static final Font FONT_BODY       = new Font("Segoe UI", Font.PLAIN, 13);
-    public static final Font FONT_BOLD       = new Font("Segoe UI", Font.BOLD, 13);
-    public static final Font FONT_SMALL      = new Font("Segoe UI", Font.PLAIN, 12);
+    public static final Font FONT_BODY = new Font("Segoe UI", Font.PLAIN, 13);
+    public static final Font FONT_BOLD = new Font("Segoe UI", Font.BOLD, 13);
+    public static final Font FONT_SMALL = new Font("Segoe UI", Font.PLAIN, 12);
 
     private static final Locale LOCALE_ID = Locale.forLanguageTag("id-ID");
-    private static final DateTimeFormatter FORMAT_TANGGAL_ID =
-            DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm", LOCALE_ID);
+    private static final DateTimeFormatter FORMAT_TANGGAL_ID = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm",
+            LOCALE_ID);
 
     private TransaksiUIHelper() {
     }
 
-    // Panel kartu dengan warna latar, border tepi, dan padding seragam DashboardForm
+    // Panel kartu dengan warna latar, border tepi, dan padding seragam
+    // DashboardForm
     public static JPanel createCardPanel() {
         JPanel card = new JPanel(new BorderLayout(0, 10));
         card.setBackground(CARD_BG);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER_WARM, 1),
-                BorderFactory.createEmptyBorder(16, 18, 16, 18)
-        ));
+                BorderFactory.createEmptyBorder(16, 18, 16, 18)));
         return card;
     }
 
@@ -70,8 +67,7 @@ public final class TransaksiUIHelper {
                 btn,
                 PRIMARY_DARK,
                 BG_MAIN,
-                BorderFactory.createEmptyBorder(8, 16, 8, 16)
-        );
+                BorderFactory.createEmptyBorder(8, 16, 8, 16));
         attachHover(btn, PRIMARY_DARK, PRIMARY);
     }
 
@@ -82,9 +78,7 @@ public final class TransaksiUIHelper {
                 TEXT_DARK,
                 BorderFactory.createCompoundBorder(
                         BorderFactory.createLineBorder(BORDER_WARM, 1),
-                        BorderFactory.createEmptyBorder(7, 14, 7, 14)
-                )
-        );
+                        BorderFactory.createEmptyBorder(7, 14, 7, 14)));
     }
 
     public static void styleDangerButton(JButton btn) {
@@ -92,8 +86,7 @@ public final class TransaksiUIHelper {
                 btn,
                 DANGER,
                 BG_MAIN,
-                BorderFactory.createEmptyBorder(9, 14, 9, 14)
-        );
+                BorderFactory.createEmptyBorder(9, 14, 9, 14));
     }
 
     // Seragamkan font, warna, dan border untuk field input transaksi
@@ -109,8 +102,7 @@ public final class TransaksiUIHelper {
             textComp.setCaretColor(PRIMARY_DARK);
             textComp.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(BORDER_WARM, 1),
-                    BorderFactory.createEmptyBorder(6, 10, 6, 10)
-            ));
+                    BorderFactory.createEmptyBorder(6, 10, 6, 10)));
             if (textComp instanceof JTextArea ta) {
                 ta.setLineWrap(true);
                 ta.setWrapStyleWord(true);
