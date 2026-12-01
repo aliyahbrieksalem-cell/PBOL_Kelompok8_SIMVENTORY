@@ -67,8 +67,8 @@ VALUES
 INSERT IGNORE INTO users
 (id_user, nama, username, password, role)
 VALUES
-(1, 'Admin Inventra', 'admin', 'hash_password', 'Admin'),
-(2, 'Petugas Gudang', 'petugas', 'hash_password', 'Petugas');
+(1, 'Admin Simventory', 'admin', 'admin123', 'Admin'),
+(2, 'Petugas Gudang', 'petugas', 'petugas123', 'Petugas');
 
 
 -- ---------------------------------------------------------

@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS users (
     username VARCHAR(50) NOT NULL,
     password VARCHAR(255) NOT NULL,
     role ENUM('Admin','Petugas') NOT NULL,
+    aktif TINYINT(1) NOT NULL DEFAULT 1,
     PRIMARY KEY (id_user),
     UNIQUE KEY username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
