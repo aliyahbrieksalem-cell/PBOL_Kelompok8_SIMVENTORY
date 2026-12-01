@@ -1,6 +1,7 @@
 package database;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -8,10 +9,27 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Properties;
 
 public class DBConnection {
 
+    private static final Properties dbProps = loadProperties();
     private static final Map<String, String> env = loadEnv();
+
+    private static Properties loadProperties() {
+        Properties props = new Properties();
+        Path path = Path.of("db.properties");
+        if (!Files.exists(path)) {
+            path = Path.of("..", "db.properties");
+        }
+        if (Files.exists(path)) {
+            try (InputStream in = Files.newInputStream(path)) {
+                props.load(in);
+            } catch (IOException ignored) {
+            }
+        }
+        return props;
+    }
 
     private static Map<String, String> loadEnv() {
         Map<String, String> map = new HashMap<>();
@@ -53,13 +71,22 @@ public class DBConnection {
     }
 
     public static Connection getConnection() throws SQLException {
-        String host = getEnv("DB_HOST", "127.0.0.1");
-        String port = getEnv("DB_PORT", "3306");
-        String db = getEnv("DB_DATABASE", "simventory");
-        String user = getEnv("DB_USERNAME", "root");
-        String password = getEnv("DB_PASSWORD", "");
+        String url;
+        String user;
+        String password;
 
-        String url = "jdbc:mysql://" + host + ":" + port + "/" + db + "?serverTimezone=Asia/Jakarta";
+        if (dbProps.containsKey("db.url")) {
+            url = dbProps.getProperty("db.url").trim();
+            user = dbProps.getProperty("db.user", "root").trim();
+            password = dbProps.getProperty("db.password", "");
+        } else {
+            String host = getEnv("DB_HOST", "127.0.0.1");
+            String port = getEnv("DB_PORT", "3306");
+            String db = getEnv("DB_DATABASE", "simventory");
+            user = getEnv("DB_USERNAME", "root");
+            password = getEnv("DB_PASSWORD", "");
+            url = "jdbc:mysql://" + host + ":" + port + "/" + db + "?serverTimezone=Asia/Jakarta";
+        }
 
         // Pastikan driver MySQL JDBC sudah tersedia di classpath
         try {
