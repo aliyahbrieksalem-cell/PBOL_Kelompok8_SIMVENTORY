@@ -23,6 +23,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
@@ -32,12 +33,12 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import transaksi.BarangKeluarForm;
-import transaksi.BarangMasukForm;
-import transaksi.LaporanForm;
 import masterdata.BarangForm;
 import masterdata.GudangForm;
 import masterdata.SupplierForm;
+import transaksi.BarangKeluarForm;
+import transaksi.BarangMasukForm;
+import transaksi.LaporanForm;
 
 public class MainMenu extends JFrame {
 
@@ -54,13 +55,16 @@ public class MainMenu extends JFrame {
 
     private CardLayout cardLayout;
     private JPanel contentPanel;
+    private JLabel lblStatusNav;
+
     private DashboardForm dashboardForm;
-    private BarangMasukForm barangMasukForm;
-    private BarangKeluarForm barangKeluarForm;
-    private LaporanForm laporanForm;
     private BarangForm barangForm;
     private SupplierForm supplierForm;
     private GudangForm gudangForm;
+    private BarangMasukForm barangMasukForm;
+    private BarangKeluarForm barangKeluarForm;
+    private LaporanForm laporanForm;
+
     private final Map<String, JButton> sidebarButtons = new LinkedHashMap<>();
     private String activeCard = CARD_DASHBOARD;
 
@@ -99,8 +103,16 @@ public class MainMenu extends JFrame {
         JMenuItem itemLogout = new JMenuItem("Logout");
         JMenuItem itemKeluar = new JMenuItem("Keluar");
 
+        UIStyle.setInspectable(itemDashboard, "menu_dashboard", "Tampilkan halaman Dashboard");
+        UIStyle.setInspectable(itemRefresh, "menu_refresh_dashboard", "Muat ulang data Dashboard");
+        UIStyle.setInspectable(itemLogout, "menu_logout", "Logout dari akun saat ini");
+        UIStyle.setInspectable(itemKeluar, "menu_keluar", "Tutup aplikasi SIMVEN");
+
         itemDashboard.addActionListener(e -> tampilkanPanel(CARD_DASHBOARD));
-        itemRefresh.addActionListener(e -> dashboardForm.muatData(true));
+        itemRefresh.addActionListener(e -> {
+            tampilkanPanel(CARD_DASHBOARD);
+            dashboardForm.muatData(true);
+        });
         itemLogout.addActionListener(e -> prosesLogout());
         itemKeluar.addActionListener(e -> prosesKeluar());
 
@@ -118,6 +130,10 @@ public class MainMenu extends JFrame {
             JMenuItem itemSupplier = new JMenuItem("Data Supplier");
             JMenuItem itemGudang = new JMenuItem("Data Gudang");
 
+            UIStyle.setInspectable(itemBarang, "menu_barang", "Kelola data barang");
+            UIStyle.setInspectable(itemSupplier, "menu_supplier", "Kelola data supplier");
+            UIStyle.setInspectable(itemGudang, "menu_gudang", "Kelola data gudang");
+
             itemBarang.addActionListener(e -> tampilkanPanel(CARD_BARANG));
             itemSupplier.addActionListener(e -> tampilkanPanel(CARD_SUPPLIER));
             itemGudang.addActionListener(e -> tampilkanPanel(CARD_GUDANG));
@@ -133,6 +149,10 @@ public class MainMenu extends JFrame {
         JMenuItem itemKeluarApp = new JMenuItem("Barang Keluar");
         JMenuItem itemLaporan = new JMenuItem("Laporan");
 
+        UIStyle.setInspectable(itemMasuk, "menu_barang_masuk", "Catat transaksi barang masuk");
+        UIStyle.setInspectable(itemKeluarApp, "menu_barang_keluar", "Catat transaksi barang keluar");
+        UIStyle.setInspectable(itemLaporan, "menu_laporan", "Lihat dan ekspor laporan");
+
         itemMasuk.addActionListener(e -> tampilkanPanel(CARD_MASUK));
         itemKeluarApp.addActionListener(e -> tampilkanPanel(CARD_KELUAR));
         itemLaporan.addActionListener(e -> tampilkanPanel(CARD_LAPORAN));
@@ -145,6 +165,7 @@ public class MainMenu extends JFrame {
 
         JMenu menuBantuan = new JMenu("Bantuan");
         JMenuItem itemTentang = new JMenuItem("Tentang Aplikasi");
+        UIStyle.setInspectable(itemTentang, "menu_tentang", "Informasi tentang aplikasi SIMVEN");
         itemTentang.addActionListener(e -> UIStyle.showInfo(
             this,
             "SIMVEN - Sistem Manajemen Gudang\nPBOL Kelompok 8"
@@ -175,7 +196,6 @@ public class MainMenu extends JFrame {
         contentPanel.add(supplierForm, CARD_SUPPLIER);
         contentPanel.add(gudangForm, CARD_GUDANG);
 
-        // Integrasi form modul transaksi ke CardLayout
         barangMasukForm = new BarangMasukForm();
         barangKeluarForm = new BarangKeluarForm();
         laporanForm = new LaporanForm();
@@ -183,7 +203,20 @@ public class MainMenu extends JFrame {
         contentPanel.add(barangKeluarForm, CARD_KELUAR);
         contentPanel.add(laporanForm, CARD_LAPORAN);
 
-        add(contentPanel, BorderLayout.CENTER);
+        lblStatusNav = new JLabel("Siap • Halaman aktif: Dashboard");
+        lblStatusNav.setFont(UIStyle.FONT_SMALL);
+        lblStatusNav.setForeground(UIStyle.TEXT_MUTED);
+        lblStatusNav.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(1, 0, 0, 0, UIStyle.BORDER_WARM),
+            BorderFactory.createEmptyBorder(6, 16, 6, 16)
+        ));
+
+        JPanel rightContainer = new JPanel(new BorderLayout());
+        rightContainer.setBackground(UIStyle.BG_MAIN);
+        rightContainer.add(contentPanel, BorderLayout.CENTER);
+        rightContainer.add(lblStatusNav, BorderLayout.SOUTH);
+
+        add(rightContainer, BorderLayout.CENTER);
     }
 
     private JPanel buatSidebar() {
@@ -261,6 +294,7 @@ public class MainMenu extends JFrame {
 
         JButton btnLogout = new JButton("Logout");
         UIStyle.styleDangerButton(btnLogout);
+        UIStyle.setInspectable(btnLogout, "btn_logout", "Keluar dari akun " + username);
         btnLogout.addActionListener(e -> prosesLogout());
 
         footerPanel.add(userBox, BorderLayout.NORTH);
@@ -288,6 +322,7 @@ public class MainMenu extends JFrame {
         btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         btn.setAlignmentX(LEFT_ALIGNMENT);
         UIStyle.styleSidebarButton(btn, cardKey.equals(activeCard));
+        UIStyle.setInspectable(btn, "btn_nav_" + cardKey, "Buka halaman " + teks);
 
         btn.addActionListener(e -> tampilkanPanel(cardKey));
         btn.addMouseListener(new MouseAdapter() {
@@ -312,7 +347,7 @@ public class MainMenu extends JFrame {
 
     public void tampilkanPanel(String cardKey) {
         activeCard = cardKey;
-        
+
         if (CARD_DASHBOARD.equals(cardKey)) {
             dashboardForm.muatData(false);
         } else if (CARD_BARANG.equals(cardKey)) {
@@ -335,35 +370,20 @@ public class MainMenu extends JFrame {
             boolean aktif = entry.getKey().equals(cardKey);
             UIStyle.styleSidebarButton(entry.getValue(), aktif);
         }
-    }
 
-    private JPanel buatPanelPenghubung(String judul, String keterangan) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(UIStyle.BG_MAIN);
-        panel.setBorder(BorderFactory.createEmptyBorder(28, 28, 28, 28));
-
-        JPanel card = new JPanel();
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(UIStyle.CARD_BG);
-        card.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(UIStyle.BORDER_WARM, 1),
-            BorderFactory.createEmptyBorder(24, 24, 24, 24)
-        ));
-
-        JLabel lblJudul = new JLabel(judul);
-        lblJudul.setFont(UIStyle.FONT_TITLE);
-        lblJudul.setForeground(UIStyle.PRIMARY_DARK);
-
-        JLabel lblKet = new JLabel(keterangan);
-        lblKet.setFont(UIStyle.FONT_BODY);
-        lblKet.setForeground(UIStyle.TEXT_MUTED);
-
-        card.add(lblJudul);
-        card.add(Box.createVerticalStrut(8));
-        card.add(lblKet);
-
-        panel.add(card, BorderLayout.NORTH);
-        return panel;
+        if (lblStatusNav != null) {
+            String namaMenu = switch (cardKey) {
+                case CARD_DASHBOARD -> "Dashboard";
+                case CARD_BARANG -> "Data Barang";
+                case CARD_SUPPLIER -> "Data Supplier";
+                case CARD_GUDANG -> "Data Gudang";
+                case CARD_MASUK -> "Barang Masuk";
+                case CARD_KELUAR -> "Barang Keluar";
+                case CARD_LAPORAN -> "Laporan";
+                default -> cardKey;
+            };
+            lblStatusNav.setText("Halaman aktif: " + namaMenu + " • Login sebagai " + username + " (" + role + ")");
+        }
     }
 
     private boolean isAdmin() {
@@ -406,20 +426,17 @@ public class MainMenu extends JFrame {
 
 class UIStyle {
 
-    // Palet warna utama
     public static final Color PRIMARY_DARK = new Color(0x53, 0x1B, 0x24);
     public static final Color PRIMARY      = new Color(0x6A, 0x29, 0x31);
     public static final Color BORDER_WARM  = new Color(0xC6, 0xB7, 0xA2);
     public static final Color SURFACE_ALT  = new Color(0xE7, 0xD8, 0xC3);
     public static final Color BG_MAIN      = new Color(0xF3, 0xEC, 0xE2);
 
-    // Warna pendukung
     public static final Color CARD_BG      = new Color(0xFC, 0xFA, 0xF7);
     public static final Color TEXT_DARK    = new Color(0x2B, 0x16, 0x19);
     public static final Color TEXT_MUTED   = new Color(0x6E, 0x5B, 0x5D);
     public static final Color DANGER       = new Color(0x9E, 0x2A, 0x2B);
 
-    // Font seragam
     public static final Font FONT_TITLE      = new Font("Segoe UI", Font.BOLD, 20);
     public static final Font FONT_SUBTITLE   = new Font("Segoe UI", Font.PLAIN, 13);
     public static final Font FONT_CARD_VALUE = new Font("Segoe UI", Font.BOLD, 24);
@@ -428,6 +445,14 @@ class UIStyle {
     public static final Font FONT_SMALL      = new Font("Segoe UI", Font.PLAIN, 12);
 
     private static final Locale LOCALE_ID = Locale.forLanguageTag("id-ID");
+
+    public static void setInspectable(JComponent comp, String name, String deskripsi) {
+        comp.setName(name);
+        comp.setToolTipText(deskripsi);
+        comp.getAccessibleContext().setAccessibleName(name);
+        comp.getAccessibleContext().setAccessibleDescription(deskripsi);
+    }
+
     public static void stylePrimaryButton(JButton btn) {
         btn.setFont(FONT_BOLD);
         btn.setBackground(PRIMARY_DARK);
