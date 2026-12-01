@@ -35,6 +35,9 @@ import javax.swing.SwingUtilities;
 import transaksi.BarangKeluarForm;
 import transaksi.BarangMasukForm;
 import transaksi.LaporanForm;
+import masterdata.BarangForm;
+import masterdata.GudangForm;
+import masterdata.SupplierForm;
 
 public class MainMenu extends JFrame {
 
@@ -55,6 +58,9 @@ public class MainMenu extends JFrame {
     private BarangMasukForm barangMasukForm;
     private BarangKeluarForm barangKeluarForm;
     private LaporanForm laporanForm;
+    private BarangForm barangForm;
+    private SupplierForm supplierForm;
+    private GudangForm gudangForm;
     private final Map<String, JButton> sidebarButtons = new LinkedHashMap<>();
     private String activeCard = CARD_DASHBOARD;
 
@@ -162,12 +168,12 @@ public class MainMenu extends JFrame {
         dashboardForm = new DashboardForm();
         contentPanel.add(dashboardForm, CARD_DASHBOARD);
 
-        // Panel penghubung ke form anggota lain (Patrica & Jeli)
-        // Jika form teman berupa JPanel, ganti buatPanelPenghubung(...) dengan instance formnya.
-        // Jika form teman berupa JFrame terpisah, panggil new NamaForm().setVisible(true) dari tombolnya.
-        contentPanel.add(buatPanelPenghubung("Data Barang", "Form Data Barang (masterdata.BarangForm)"), CARD_BARANG);
-        contentPanel.add(buatPanelPenghubung("Data Supplier", "Form Data Supplier (masterdata.SupplierForm)"), CARD_SUPPLIER);
-        contentPanel.add(buatPanelPenghubung("Data Gudang", "Form Data Gudang (masterdata.GudangForm)"), CARD_GUDANG);
+        barangForm = new BarangForm();
+        supplierForm = new SupplierForm();
+        gudangForm = new GudangForm();
+        contentPanel.add(barangForm, CARD_BARANG);
+        contentPanel.add(supplierForm, CARD_SUPPLIER);
+        contentPanel.add(gudangForm, CARD_GUDANG);
 
         // Integrasi form modul transaksi ke CardLayout
         barangMasukForm = new BarangMasukForm();
@@ -306,10 +312,15 @@ public class MainMenu extends JFrame {
 
     public void tampilkanPanel(String cardKey) {
         activeCard = cardKey;
-
-        // Refresh data form sebelum kartu ditampilkan agar stok dan riwayat selalu mutakhir
+        
         if (CARD_DASHBOARD.equals(cardKey)) {
             dashboardForm.muatData(false);
+        } else if (CARD_BARANG.equals(cardKey)) {
+            barangForm.muatData();
+        } else if (CARD_SUPPLIER.equals(cardKey)) {
+            supplierForm.muatData();
+        } else if (CARD_GUDANG.equals(cardKey)) {
+            gudangForm.muatData();
         } else if (CARD_MASUK.equals(cardKey)) {
             barangMasukForm.muatData();
         } else if (CARD_KELUAR.equals(cardKey)) {
