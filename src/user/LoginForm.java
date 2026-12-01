@@ -96,14 +96,6 @@ public class LoginForm extends JFrame {
 
         styleTombol();
         form.add(loginButton);
-        form.add(Box.createVerticalStrut(14));
-
-        JLabel demo = new JLabel("Akun demo: admin / admin123", SwingConstants.CENTER);
-        demo.setFont(new Font("Arial", Font.PLAIN, UKURAN_FONT_KECIL));
-        demo.setForeground(Color.GRAY);
-        demo.setAlignmentX(Component.CENTER_ALIGNMENT);
-        demo.setMaximumSize(new Dimension(Integer.MAX_VALUE, demo.getPreferredSize().height));
-        form.add(demo);
         return form;
     }
 
