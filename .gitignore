@@ -1,16 +1,17 @@
 # Compiled class file
 *.class
+bin/*.class
+out/
+target/
 
-# Log file
+# Log & temporary files
 *.log
-
-# BlueJ files
 *.ctxt
-
-# Mobile Tools for Java (J2ME)
 .mtj.tmp/
+hs_err_pid*
+replay_pid*
 
-# Package Files #
+# Package Files
 *.jar
 *.war
 *.nar
@@ -18,14 +19,11 @@
 *.zip
 *.tar.gz
 *.rar
-
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
-hs_err_pid*
-replay_pid*
-
-.env
-
 !lib/*.jar
 
+# Environment & database config (jangan di-upload ke GitHub)
+.env
 .env.backup
-out/
+db.properties
+pom.xml.backup
+java_audit.txt
