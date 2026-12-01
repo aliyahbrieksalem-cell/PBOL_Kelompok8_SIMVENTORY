@@ -39,6 +39,7 @@ import masterdata.SupplierForm;
 import transaksi.BarangKeluarForm;
 import transaksi.BarangMasukForm;
 import transaksi.LaporanForm;
+import user.LoginForm;
 
 public class MainMenu extends JFrame {
 
@@ -399,8 +400,7 @@ public class MainMenu extends JFrame {
         );
         if (pilihan == JOptionPane.YES_OPTION) {
             dispose();
-            // Hubungkan ke LoginForm milik Aliyah:
-            // new user.LoginForm().setVisible(true);
+            new LoginForm().setVisible(true);
         }
     }
 
@@ -417,10 +417,7 @@ public class MainMenu extends JFrame {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            MainMenu menu = new MainMenu("Vascha", "Admin");
-            menu.setVisible(true);
-        });
+        SwingUtilities.invokeLater(() -> new LoginForm().setVisible(true));
     }
 }
 
